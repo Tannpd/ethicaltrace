@@ -50,7 +50,7 @@ class Contract(gl.Contract):
     # ═══════════════════════════════════════════════════════════════════
     # PUBLIC METHOD: REGISTER BRAND & LOCK STAKE
     # ═══════════════════════════════════════════════════════════════════
-    @gl.public.write
+    @gl.public.write.payable
     def register_brand(self, brand_name: str) -> int:
         """
         Brands call this to register in the ESG registry, lock native GEN tokens
@@ -221,9 +221,11 @@ Respond ONLY with a valid JSON object matching the schema below. Do not wrap in 
 
         try:
             res = json.loads(consensus_json)
-        except Exception:
-            self.brand_evidence[brand_id] = "AI consensus failed due to unparseable evaluation results."
-            return
+        except Exception as e:
+            raise UserError(f"Malformed consensus output: {str(e)}")
+
+        if "error" in res:
+            raise UserError(f"Audit failed: {res.get('error')}. {res.get('evidence_summary', '')}")
 
         violation = bool(res.get("violation_found", False))
         severity  = str(res.get("severity", "NONE")).strip().upper()
